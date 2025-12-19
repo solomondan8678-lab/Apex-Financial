@@ -161,8 +161,8 @@ export function DashboardOverview() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {mockTransactions.slice(0, 5).map((transaction) => {
-                const member = mockMembers.find((m) => m.id === transaction.memberId)
+              {transactions.slice(0, 5).map((transaction) => {
+                const member = members.find((m) => m.id === transaction.memberId)
                 return (
                   <div
                     key={transaction.id}
@@ -209,8 +209,8 @@ export function DashboardOverview() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {mockLoans.slice(0, 3).map((loan) => {
-                const member = mockMembers.find((m) => m.id === loan.memberId)
+              {loans.slice(0, 3).map((loan) => {
+                const member = members.find((m) => m.id === loan.memberId)
                 const percentPaid = ((loan.amount - loan.remainingBalance) / loan.amount) * 100
                 return (
                   <div key={loan.id} className="space-y-2">
@@ -250,7 +250,7 @@ export function DashboardOverview() {
             </div>
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">Transaction Volume</p>
-              <p className="text-2xl font-bold text-foreground">{mockTransactions.length}</p>
+              <p className="text-2xl font-bold text-foreground">{transactions.length}</p>
               <p className="text-xs text-secondary">+8% from last week</p>
             </div>
             <div className="space-y-2">

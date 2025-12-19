@@ -1,17 +1,24 @@
+"use client"
+
 import { Sidebar } from "@/components/sidebar"
 import { Header } from "@/components/header"
 import { StatCard } from "@/components/stat-card"
 import { Users, Wallet, TrendingUp, Building2 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import usePersistedList from "@/hooks/use-persisted-list"
 import { mockMembers, mockLoans } from "@/lib/mock-data"
 import { formatCurrency } from "@/lib/utils"
 
 export default function HomePage() {
-  const totalMembers = mockMembers.length
-  const activeMembers = mockMembers.filter((m) => m.status === "active").length
-  const totalSavings = mockMembers.reduce((sum, m) => sum + m.savingsBalance, 0)
-  const totalLoans = mockLoans.reduce((sum, l) => sum + l.remainingBalance, 0)
-  const totalShares = mockMembers.reduce((sum, m) => sum + m.sharesBalance, 0)
+  // use persisted lists so counts update live
+  const { list: members } = usePersistedList("apex_members", mockMembers, "apex_members_updated")
+  const { list: loans } = usePersistedList("apex_loans", mockLoans, "apex_loans_updated")
+
+  const totalMembers = members.length
+  const activeMembers = members.filter((m) => m.status === "active").length
+  const totalSavings = members.reduce((sum, m) => sum + Number(m.savingsBalance || 0), 0)
+  const totalLoans = loans.reduce((sum, l) => sum + Number(l.remainingBalance || 0), 0)
+  const totalShares = members.reduce((sum, m) => sum + Number(m.sharesBalance || 0), 0)
 
   return (
     <div className="flex h-screen">
@@ -37,7 +44,7 @@ export default function HomePage() {
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
               <StatCard
                 title="Total Members"
-                value={activeMembers.toString()}
+                value={totalMembers.toString()}
                 icon={Users}
                 trend={{ value: "+12% this month", positive: true }}
               />

@@ -1,38 +1,44 @@
 "use client"
 
-import { mockMembers, mockTransactions, mockLoans } from "@/lib/mock-data"
+import usePersistedList from "@/hooks/use-persisted-list"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Download, Printer, Calendar } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import { formatCurrency } from "@/lib/utils"
 
 export function DailyReportView() {
   const { toast } = useToast()
   const today = new Date()
-  const todayStr = today.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+  const todayStr = today.toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric" })
 
-  // Calculate daily statistics
-  const todayTransactions = mockTransactions.filter((t) => new Date(t.date).toDateString() === today.toDateString())
+  // use persisted lists
+  const { list: transactions } = usePersistedList("apex_transactions", [], "apex_transactions_updated")
+  const { list: members } = usePersistedList("apex_members", [], "apex_members_updated")
+  const { list: loans } = usePersistedList("apex_loans", [], "apex_loans_updated")
+
+  // Calculate daily statistics from persisted transactions
+  const todayTransactions = transactions.filter((t) => new Date(t.date).toDateString() === today.toDateString())
   const totalDeposits = todayTransactions
     .filter((t) => t.type === "deposit" && t.status === "completed")
-    .reduce((sum, t) => sum + t.amount, 0)
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0)
   const depositCount = todayTransactions.filter((t) => t.type === "deposit").length
 
   const totalWithdrawals = todayTransactions
     .filter((t) => t.type === "withdrawal" && t.status === "completed")
-    .reduce((sum, t) => sum + t.amount, 0)
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0)
   const withdrawalCount = todayTransactions.filter((t) => t.type === "withdrawal").length
 
   const loanPayments = todayTransactions
     .filter((t) => t.type === "loan_payment" && t.status === "completed")
-    .reduce((sum, t) => sum + t.amount, 0)
+    .reduce((sum, t) => sum + Number(t.amount || 0), 0)
   const loanPaymentCount = todayTransactions.filter((t) => t.type === "loan_payment").length
 
-  const newMembers = mockMembers.filter((m) => new Date(m.joinDate).toDateString() === today.toDateString())
+  const newMembers = members.filter((m) => new Date(m.joinDate).toDateString() === today.toDateString())
 
-  const totalSavings = mockMembers.reduce((sum, m) => sum + m.savingsBalance, 0)
-  const totalLoans = mockLoans.reduce((sum, l) => sum + l.remainingBalance, 0)
-  const totalShares = mockMembers.reduce((sum, m) => sum + m.sharesBalance, 0)
+  const totalSavings = members.reduce((sum, m) => sum + Number(m.savingsBalance || 0), 0)
+  const totalLoans = loans.reduce((sum, l) => sum + Number(l.remainingBalance || 0), 0)
+  const totalShares = members.reduce((sum, m) => sum + Number(m.sharesBalance || 0), 0)
 
   const netCashFlow = totalDeposits - totalWithdrawals + loanPayments
 
@@ -75,15 +81,13 @@ export function DailyReportView() {
         </CardHeader>
       </Card>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader>
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Deposits</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-secondary">
-              ${totalDeposits.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-            </p>
+            <p className="text-3xl font-bold text-secondary">{formatCurrency(totalDeposits)}</p>
             <p className="text-sm text-muted-foreground mt-1">{depositCount} transactions</p>
           </CardContent>
         </Card>
@@ -93,9 +97,7 @@ export function DailyReportView() {
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Withdrawals</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-destructive">
-              ${totalWithdrawals.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-            </p>
+            <p className="text-3xl font-bold text-destructive">{formatCurrency(totalWithdrawals)}</p>
             <p className="text-sm text-muted-foreground mt-1">{withdrawalCount} transactions</p>
           </CardContent>
         </Card>
@@ -105,9 +107,7 @@ export function DailyReportView() {
             <CardTitle className="text-sm font-medium text-muted-foreground">Loan Payments</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-primary">
-              ${loanPayments.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-            </p>
+            <p className="text-3xl font-bold text-primary">{formatCurrency(loanPayments)}</p>
             <p className="text-sm text-muted-foreground mt-1">{loanPaymentCount} payments</p>
           </CardContent>
         </Card>
@@ -135,27 +135,21 @@ export function DailyReportView() {
                 <p className="font-medium text-foreground">Total Deposits</p>
                 <p className="text-sm text-muted-foreground">{depositCount} transactions</p>
               </div>
-              <p className="text-lg font-bold text-secondary">
-                +${totalDeposits.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-              </p>
+              <p className="text-lg font-bold text-secondary">+{formatCurrency(totalDeposits)}</p>
             </div>
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
                 <p className="font-medium text-foreground">Total Withdrawals</p>
                 <p className="text-sm text-muted-foreground">{withdrawalCount} transactions</p>
               </div>
-              <p className="text-lg font-bold text-destructive">
-                -${totalWithdrawals.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-              </p>
+              <p className="text-lg font-bold text-destructive">-{formatCurrency(totalWithdrawals)}</p>
             </div>
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
                 <p className="font-medium text-foreground">Loan Payments Received</p>
                 <p className="text-sm text-muted-foreground">{loanPaymentCount} payments</p>
               </div>
-              <p className="text-lg font-bold text-primary">
-                +${loanPayments.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-              </p>
+              <p className="text-lg font-bold text-primary">+{formatCurrency(loanPayments)}</p>
             </div>
             <div className="flex items-center justify-between pt-3 bg-muted/30 -mx-6 px-6 py-4 rounded-lg">
               <div>
@@ -163,7 +157,7 @@ export function DailyReportView() {
                 <p className="text-sm text-muted-foreground">Total inflow minus outflow</p>
               </div>
               <p className={`text-2xl font-bold ${netCashFlow >= 0 ? "text-secondary" : "text-destructive"}`}>
-                {netCashFlow >= 0 ? "+" : ""}${netCashFlow.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                {netCashFlow >= 0 ? "+" : ""}{formatCurrency(Math.abs(netCashFlow))}
               </p>
             </div>
           </div>
@@ -179,21 +173,15 @@ export function DailyReportView() {
           <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
               <p className="text-sm font-medium text-muted-foreground">Total Savings</p>
-              <p className="text-2xl font-bold text-foreground">
-                ${totalSavings.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-              </p>
+              <p className="text-2xl font-bold text-foreground">{formatCurrency(totalSavings)}</p>
             </div>
             <div className="space-y-2">
               <p className="text-sm font-medium text-muted-foreground">Outstanding Loans</p>
-              <p className="text-2xl font-bold text-foreground">
-                ${totalLoans.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-              </p>
+              <p className="text-2xl font-bold text-foreground">{formatCurrency(totalLoans)}</p>
             </div>
             <div className="space-y-2">
               <p className="text-sm font-medium text-muted-foreground">Total Shares</p>
-              <p className="text-2xl font-bold text-foreground">
-                ${totalShares.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-              </p>
+              <p className="text-2xl font-bold text-foreground">{formatCurrency(totalShares)}</p>
             </div>
           </div>
         </CardContent>
@@ -219,7 +207,7 @@ export function DailyReportView() {
               <tbody>
                 {todayTransactions.length > 0 ? (
                   todayTransactions.map((transaction) => {
-                    const member = mockMembers.find((m) => m.id === transaction.memberId)
+                        const member = members.find((m) => m.id === transaction.memberId)
                     return (
                       <tr key={transaction.id} className="border-b border-border">
                         <td className="px-4 py-3 text-sm text-muted-foreground">
@@ -236,8 +224,7 @@ export function DailyReportView() {
                           <span
                             className={`text-sm font-semibold ${transaction.type === "withdrawal" ? "text-destructive" : "text-secondary"}`}
                           >
-                            {transaction.type === "withdrawal" ? "-" : "+"}$
-                            {transaction.amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                                {transaction.type === "withdrawal" ? "-" : "+"}{formatCurrency(transaction.amount)}
                           </span>
                         </td>
                       </tr>
@@ -261,7 +248,7 @@ export function DailyReportView() {
           <div className="text-center">
             <p className="text-sm text-muted-foreground">Report generated on</p>
             <p className="text-lg font-semibold text-foreground mt-1">
-              {today.toLocaleString("en-US", { dateStyle: "full", timeStyle: "short" })}
+              {today.toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" })}
             </p>
             <p className="text-xs text-muted-foreground mt-2">
               Apex Financial Cooperative Credit Union - Management System
