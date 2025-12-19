@@ -61,16 +61,17 @@ export function MembersTable() {
     member.memberNumber.toLowerCase().includes(q),
   )
 
-  function handleMemberAdded(newMember: Member) {
-    setMembers((m) => {
-      const next = [newMember, ...m]
-      try {
-        localStorage.setItem("apex_members", JSON.stringify(next))
-      } catch (e) {
-        // ignore
-      }
-      return next
-    })
+  const toggleStatus = (id: string) => {
+    try {
+      const raw = localStorage.getItem("apex_members")
+      const existing = raw ? JSON.parse(raw) as Member[] : members
+      const next = existing.map((m) => m.id === id ? { ...m, status: m.status === "active" ? "inactive" : "active" } : m)
+      localStorage.setItem("apex_members", JSON.stringify(next))
+      window.dispatchEvent(new CustomEvent("apex_members_updated"))
+      window.dispatchEvent(new CustomEvent("apex_notification", { detail: { type: "member_status_changed", message: `Member status updated`, time: new Date().toISOString(), memberId: id } }))
+    } catch (e) {
+      // ignore
+    }
   }
 
   return (
@@ -125,7 +126,9 @@ export function MembersTable() {
                       {formatDate(member.joinDate)}
                     </td>
                     <td className="px-4 py-4">
-                      <Badge variant={member.status === "active" ? "default" : "secondary"}>{member.status}</Badge>
+                      <button onClick={() => toggleStatus(member.id)}>
+                        <Badge variant={member.status === "active" ? "default" : "secondary"}>{member.status}</Badge>
+                      </button>
                     </td>
                     <td className="px-4 py-4 text-right">
                       <Link href={`/members/${member.id}`}>
@@ -142,7 +145,7 @@ export function MembersTable() {
           </div>
         </CardContent>
       </Card>
-  <AddMemberDialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen} onMemberAdded={handleMemberAdded} />
+  <AddMemberDialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen} />
     </>
   )
 }

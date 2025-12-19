@@ -73,8 +73,9 @@ export function RecordTransactionDialog({ open, onOpenChange, onTransactionRecor
       const raw = localStorage.getItem("apex_transactions")
       const existing = raw ? JSON.parse(raw) : []
       const next = [newTxn, ...existing]
-      localStorage.setItem("apex_transactions", JSON.stringify(next))
-      window.dispatchEvent(new CustomEvent("apex_transactions_updated"))
+  localStorage.setItem("apex_transactions", JSON.stringify(next))
+  window.dispatchEvent(new CustomEvent("apex_transactions_updated"))
+  window.dispatchEvent(new CustomEvent("apex_notification", { detail: { type: "transaction_recorded", message: `Transaction recorded (${newTxn.type}) for member ${newTxn.memberId}`, time: new Date().toISOString(), txnId: newTxn.id, memberId: newTxn.memberId } }))
 
       // update member balances for savings and shares immediately
       try {

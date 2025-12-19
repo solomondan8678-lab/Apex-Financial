@@ -1,6 +1,7 @@
 "use client"
 
 import React from "react"
+import usePersistedList from "@/hooks/use-persisted-list"
 import type { Member } from "@/lib/mock-data"
 import { mockTransactions, mockLoans } from "@/lib/mock-data"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -20,46 +21,11 @@ interface MemberProfileProps {
 import { EditMemberDialog } from "./edit-member-dialog"
 
 export function MemberProfile({ member, onUpdated, onDeleted }: MemberProfileProps) {
-  const [transactions, setTransactions] = React.useState(() => {
-    // Initialize with mock data on both server and client first render.
-    // Persisted transactions will be loaded on mount in useEffect.
-    return mockTransactions
-  })
+  const { list: transactions } = usePersistedList("apex_transactions", mockTransactions, "apex_transactions_updated")
+  const { list: loans } = usePersistedList("apex_loans", mockLoans, "apex_loans_updated")
 
-  const [loans, setLoans] = React.useState(() => {
-    // Initialize with mock data on first render; load persisted loans in useEffect.
-    return mockLoans
-  })
-
-  React.useEffect(() => {
-    const handler = () => {
-      try {
-        const raw = localStorage.getItem("apex_transactions")
-        setTransactions(raw ? JSON.parse(raw) : mockTransactions)
-      } catch (e) {
-        setTransactions(mockTransactions)
-      }
-
-      try {
-        const raw = localStorage.getItem("apex_loans")
-        setLoans(raw ? JSON.parse(raw) : mockLoans)
-      } catch (e) {
-        setLoans(mockLoans)
-      }
-    }
-
-    window.addEventListener("apex_transactions_updated", handler)
-    window.addEventListener("apex_loans_updated", handler)
-    window.addEventListener("storage", handler)
-    return () => {
-      window.removeEventListener("apex_transactions_updated", handler)
-      window.removeEventListener("apex_loans_updated", handler)
-      window.removeEventListener("storage", handler)
-    }
-  }, [])
-
-  const memberTransactions = transactions.filter((t: any) => t.memberId === member.id)
-  const memberLoans = loans.filter((l: any) => l.memberId === member.id)
+  const memberTransactions = transactions.filter((t: any) => String(t.memberId) === String(member.id))
+  const memberLoans = loans.filter((l: any) => String(l.memberId) === String(member.id))
   const router = useRouter()
   const [isEditOpen, setIsEditOpen] = React.useState(false)
 

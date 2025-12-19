@@ -1,5 +1,6 @@
 "use client"
 
+import usePersistedList from "@/hooks/use-persisted-list"
 import { mockMembers, mockTransactions, mockLoans } from "@/lib/mock-data"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Users, DollarSign, ArrowUpRight, ArrowDownRight, Activity } from "lucide-react"
@@ -7,18 +8,18 @@ import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianG
 import { formatCurrency, formatDate } from "@/lib/utils"
 
 export function DashboardOverview() {
-  const totalMembers = mockMembers.length
-  const activeMembers = mockMembers.filter((m) => m.status === "active").length
-  const totalSavings = mockMembers.reduce((sum, m) => sum + m.savingsBalance, 0)
-  const totalLoans = mockLoans.reduce((sum, l) => sum + l.remainingBalance, 0)
+  const { list: members } = usePersistedList("apex_members", mockMembers, "apex_members_updated")
+  const { list: transactions } = usePersistedList("apex_transactions", mockTransactions, "apex_transactions_updated")
+  const { list: loans } = usePersistedList("apex_loans", mockLoans, "apex_loans_updated")
 
-  const todayTransactions = mockTransactions.filter(
-    (t) => new Date(t.date).toDateString() === new Date().toDateString(),
-  )
-  const todayDeposits = todayTransactions.filter((t) => t.type === "deposit").reduce((sum, t) => sum + t.amount, 0)
-  const todayWithdrawals = todayTransactions
-    .filter((t) => t.type === "withdrawal")
-    .reduce((sum, t) => sum + t.amount, 0)
+  const totalMembers = members.length
+  const activeMembers = members.filter((m) => m.status === "active").length
+  const totalSavings = members.reduce((sum, m) => sum + Number(m.savingsBalance || 0), 0)
+  const totalLoans = loans.reduce((sum, l) => sum + Number(l.remainingBalance || 0), 0)
+
+  const todayTransactions = transactions.filter((t) => new Date(t.date).toDateString() === new Date().toDateString())
+  const todayDeposits = todayTransactions.filter((t) => t.type === "deposit").reduce((sum, t) => sum + Number(t.amount || 0), 0)
+  const todayWithdrawals = todayTransactions.filter((t) => t.type === "withdrawal").reduce((sum, t) => sum + Number(t.amount || 0), 0)
 
   // Mock chart data
   const chartData = [

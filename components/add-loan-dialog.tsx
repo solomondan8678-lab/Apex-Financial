@@ -60,6 +60,7 @@ export function AddLoanDialog({ open, onOpenChange, onLoanCreated }: AddLoanDial
       const next = [loan, ...existing]
       localStorage.setItem("apex_loans", JSON.stringify(next))
       window.dispatchEvent(new CustomEvent("apex_loans_updated"))
+      window.dispatchEvent(new CustomEvent("apex_notification", { detail: { type: "loan_application", message: `Loan application created for member ${memberId}`, time: new Date().toISOString(), loanId: loan.id, memberId } }))
     } catch (e) {
       // ignore
     }
@@ -81,6 +82,7 @@ export function AddLoanDialog({ open, onOpenChange, onLoanCreated }: AddLoanDial
       const nextT = [txn, ...existingT]
       localStorage.setItem("apex_transactions", JSON.stringify(nextT))
       window.dispatchEvent(new CustomEvent("apex_transactions_updated"))
+      window.dispatchEvent(new CustomEvent("apex_notification", { detail: { type: "loan_application_txn", message: `Loan application transaction recorded for member ${memberId}`, time: new Date().toISOString(), txnId: txn.id, memberId } }))
     } catch (e) {
       // ignore
     }

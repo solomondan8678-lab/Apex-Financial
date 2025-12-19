@@ -21,10 +21,9 @@ import { Member } from "@/lib/mock-data"
 interface AddMemberDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onMemberAdded?: (member: Member) => void
 }
 
-export function AddMemberDialog({ open, onOpenChange, onMemberAdded }: AddMemberDialogProps) {
+export function AddMemberDialog({ open, onOpenChange }: AddMemberDialogProps) {
   const { toast } = useToast()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [firstName, setFirstName] = useState("")
@@ -63,7 +62,18 @@ export function AddMemberDialog({ open, onOpenChange, onMemberAdded }: AddMember
       sharesBalance: 0,
     }
 
-    if (onMemberAdded) onMemberAdded(newMember)
+    // Persist member to apex_members so other pages can react to it
+    try {
+      const rawM = localStorage.getItem("apex_members")
+      const existingM = rawM ? JSON.parse(rawM) : []
+      const nextM = [newMember, ...existingM]
+      localStorage.setItem("apex_members", JSON.stringify(nextM))
+      window.dispatchEvent(new CustomEvent("apex_members_updated"))
+      // notification for UI
+      window.dispatchEvent(new CustomEvent("apex_notification", { detail: { type: "member_added", message: `New member ${newMember.firstName} ${newMember.lastName} added`, time: new Date().toISOString(), memberId: newMember.id } }))
+    } catch (e) {
+      // ignore
+    }
 
     // Record initial deposit as a transaction
     try {

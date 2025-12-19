@@ -1,6 +1,7 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useMemo } from "react"
+import usePersistedList from "@/hooks/use-persisted-list"
 import { mockMembers as mockMs, mockTransactions as mockTxns, type Member, type Transaction } from "@/lib/mock-data"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Wallet, ArrowUpRight, ArrowDownRight } from "lucide-react"
@@ -11,46 +12,26 @@ import { Button } from "@/components/ui/button"
 import { Trash } from "lucide-react"
 
 export function SavingsOverview() {
-  const [members, setMembers] = useState<Member[]>(() => {
-    // Start with mock data to keep server and client markup identical on first render.
-    // Real persisted members (if any) will be loaded in the effect below.
-    return mockMs
-  })
-
-  const [transactions, setTransactions] = useState<Transaction[]>(() => {
-    // Initialize with mock transactions; persisted transactions are loaded on mount.
-    return mockTxns
-  })
-
-  useEffect(() => {
-    const handler = () => {
-      try {
-        const raw = localStorage.getItem("apex_members")
-        setMembers(raw ? JSON.parse(raw) : mockMs)
-      } catch (e) {
-        setMembers(mockMs)
-      }
-
-      try {
-        const raw = localStorage.getItem("apex_transactions")
-        setTransactions(raw ? JSON.parse(raw) : mockTxns)
-      } catch (e) {
-        setTransactions(mockTxns)
-      }
-    }
-
-    window.addEventListener("apex_members_updated", handler)
-    window.addEventListener("apex_transactions_updated", handler)
-    window.addEventListener("storage", handler)
-    return () => {
-      window.removeEventListener("apex_members_updated", handler)
-      window.removeEventListener("apex_transactions_updated", handler)
-      window.removeEventListener("storage", handler)
-    }
-  }, [])
+  const { list: members } = usePersistedList<Member>("apex_members", mockMs, "apex_members_updated")
+  const { list: transactions } = usePersistedList<Transaction>("apex_transactions", mockTxns, "apex_transactions_updated")
 
   const savingsTransactions = transactions.filter((t) => t.type === "deposit" || t.type === "withdrawal")
-  const totalSavings = members.reduce((sum, m) => sum + (m.savingsBalance || 0), 0)
+
+  // derive balances from members.savingsBalance or from transactions
+  const totalSavings = useMemo(() => {
+    // prefer member.savingsBalance if present, else derive from transactions
+    const byMember = new Map<string, number>()
+    members.forEach((m) => byMember.set(m.id, Number(m.savingsBalance || 0)))
+    transactions.forEach((t) => {
+      const id = String(t.memberId)
+      const prev = byMember.get(id) || 0
+      if (t.type === "deposit") byMember.set(id, prev + Number(t.amount || 0))
+      if (t.type === "withdrawal") byMember.set(id, Math.max(0, prev - Number(t.amount || 0)))
+    })
+    let sum = 0
+    byMember.forEach((v) => (sum += v))
+    return sum
+  }, [members, transactions])
   const averageSavings = members.length ? totalSavings / members.length : 0
 
   const totalDeposits = transactions.filter((t) => t.type === "deposit" && t.status === "completed").reduce((sum, t) => sum + t.amount, 0)
